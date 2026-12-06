@@ -1,7 +1,9 @@
+import org.gradle.plugin.compatibility.compatibility
+
 plugins {
-    kotlin("jvm") version "2.2.21"
+    kotlin("jvm") version "2.5.0"
     signing
-    id("com.gradle.plugin-publish") version "2.0.0"
+    id("com.gradle.plugin-publish") version "2.2.1"
 }
 
 val releaseVersion = releaseVersion()
@@ -17,14 +19,19 @@ gradlePlugin {
         description = releaseNotes.get()
         tags = listOf("Typst", "PDF", "typesetting")
         implementationClass = "de.infolektuell.gradle.typst.GradleTypstPlugin"
+        compatibility {
+            features {
+                configurationCache = true
+            }
+        }
     }
 }
 
 signing {
     // Get credentials from env variables for better CI compatibility
-    val signingKeyId: String? by project
-    val signingKey: String? by project
-    val signingPassword: String? by project
+    val signingKeyId = providers.gradleProperty("signingKeyId").orNull
+    val signingKey = providers.gradleProperty("signingKey").orNull
+    val signingPassword = providers.gradleProperty("signingPassword").orNull
     useInMemoryPgpKeys(signingKeyId, signingKey, signingPassword)
 }
 
@@ -32,9 +39,6 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
-repositories {
-    mavenCentral()
-}
 
 dependencies {
     implementation("org.tukaani:xz:1.10")
@@ -55,7 +59,8 @@ configurations["functionalTestImplementation"].extendsFrom(configurations["testI
 configurations["functionalTestRuntimeOnly"].extendsFrom(configurations["testRuntimeOnly"])
 
 // Add a task to run the functional tests
-val functionalTest by tasks.registering(Test::class) {
+val functionalTest = tasks.register("functionalTest", Test::class) {
+    description = "Runs the plugin's functional tests"
     testClassesDirs = functionalTestSourceSet.output.classesDirs
     classpath = functionalTestSourceSet.runtimeClasspath
     useJUnitPlatform()
