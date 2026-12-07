@@ -1,9 +1,9 @@
 import org.gradle.plugin.compatibility.compatibility
 
 plugins {
-    kotlin("jvm") version "2.5.0"
+    alias(libs.plugins.kotlin)
     signing
-    id("com.gradle.plugin-publish") version "2.2.1"
+    alias(libs.plugins.plugin.publish)
 }
 
 val releaseVersion = releaseVersion()
@@ -39,14 +39,13 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
-
 dependencies {
-    implementation("org.tukaani:xz:1.10")
-    implementation("org.json:json:20250517")
-    implementation("org.apache.pdfbox:pdfbox:3.0.5")
+    implementation(libs.xz)
+    implementation(libs.json)
+    implementation(libs.pdfbox)
 
     // Use JUnit Jupiter for testing.
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.3")
+    testImplementation(libs.junit.jupiter)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
