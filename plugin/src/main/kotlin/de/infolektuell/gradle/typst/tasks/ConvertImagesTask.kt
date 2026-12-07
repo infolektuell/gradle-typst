@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 
 @Suppress("UnstableApiUsage")
+@CacheableTask
 abstract class ConvertImagesTask @Inject constructor(
     private val fileSystemOperations: FileSystemOperations,
     private val executor: WorkerExecutor,

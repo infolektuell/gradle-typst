@@ -14,27 +14,57 @@ import org.gradle.workers.WorkerExecutor
 import java.nio.file.Files
 import javax.inject.Inject
 
+@CacheableTask
 abstract class TypstCompileTask @Inject constructor(
     private val fileSystemOperations: FileSystemOperations,
     private val executor: WorkerExecutor
 ) : DefaultTask() {
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val includes: ConfigurableFileCollection
 
     protected abstract class TypstAction @Inject constructor(private val execOperations: ExecOperations) :
         WorkAction<TypstAction.Params> {
         interface Params : WorkParameters {
+            @get:InputFile
+            @get:PathSensitive(PathSensitivity.NONE)
             val executable: RegularFileProperty
+
+            @get:InputDirectory
+            @get:PathSensitive(PathSensitivity.RELATIVE)
             val packagePath: DirectoryProperty
+
+            @get:Input
             val packageCachePath: Property<String>
+
+            @get:InputFile
+            @get:PathSensitive(PathSensitivity.NONE)
             val document: RegularFileProperty
+
+            @get:Input
             val root: Property<String>
+
+            @get:Input
             val variables: MapProperty<String, String>
+
+            @get:InputFiles
+            @get:PathSensitive(PathSensitivity.RELATIVE)
             val fontDirectories: SetProperty<Directory>
+
+            @get:Input
             val creationTimestamp: Property<String>
+
+            @get:Input
             val useSystemFonts: Property<Boolean>
+
+            @get:Input
             val ppi: Property<Int>
+
+            @get:Input
             val pdfStandard: Property<String>
+
+            @get:InputFile
+            @get:PathSensitive(PathSensitivity.NONE)
             val target: RegularFileProperty
         }
 
@@ -47,7 +77,7 @@ abstract class TypstCompileTask @Inject constructor(
                     .args("--root", parameters.root.get())
                 parameters.fontDirectories.get().forEach { action.args("--font-path", it.asFile.absolutePath) }
                 parameters.useSystemFonts.get().not().takeIf { it }?.let { action.args("--ignore-system-fonts") }
-                parameters.variables.get().forEach { (k, v) -> action.args("--input", "$k=$v") }
+                parameters.variables.get().forEach { [k, v] -> action.args("--input", "$k=$v") }
                 if (parameters.creationTimestamp.isPresent) action.args(
                     "--creation-timestamp",
                     parameters.creationTimestamp.get()
@@ -69,10 +99,12 @@ abstract class TypstCompileTask @Inject constructor(
     }
 
     @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
     abstract val executable: RegularFileProperty
 
     @get:Optional
     @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val packagePath: DirectoryProperty
 
     @get:Optional
@@ -80,6 +112,7 @@ abstract class TypstCompileTask @Inject constructor(
     abstract val packageCachePath: Property<String>
 
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
     abstract val documents: ListProperty<RegularFile>
 
     @get:Input
@@ -107,6 +140,7 @@ abstract class TypstCompileTask @Inject constructor(
     abstract val useSystemFonts: Property<Boolean>
 
     @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val fontDirectories: SetProperty<Directory>
 
     @get:OutputDirectory
@@ -121,7 +155,7 @@ abstract class TypstCompileTask @Inject constructor(
         }
         val targetFilePaths: List<RegularFile> = targetFilenames.get().map { destinationDir.file(it).get() }
         val queue = executor.noIsolation()
-        documents.get().zip(targetFilePaths) { document, targetFile ->
+        documents.get().zip(targetFilePaths).forEach { [document, targetFile] ->
             queue.submit(TypstAction::class.java) { params ->
                 params.executable.set(executable)
                 params.packagePath.set(packagePath)

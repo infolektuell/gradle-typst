@@ -6,7 +6,6 @@ import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.problems.ProblemGroup
 import org.gradle.api.problems.ProblemId
 import org.gradle.api.problems.Problems
-import org.gradle.api.problems.Severity
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
@@ -33,7 +32,6 @@ abstract class DownloadTask @Inject constructor(private val problems: Problems) 
         if (asset.tag != latestTag) {
             problems.reporter.report(LATEST_RELEASE_ADVICE_ID) { builder ->
                 builder
-                    .severity(Severity.ADVICE)
                     .details("You're not using the latest Typst version.")
                     .solution("Consider to update your project to the latest release by setting typst.version to $latestTag in the plugin extension.")
             }
