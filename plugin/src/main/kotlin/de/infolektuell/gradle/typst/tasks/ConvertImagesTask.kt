@@ -5,9 +5,7 @@ import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.file.FileType
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.problems.ProblemGroup
-import org.gradle.api.problems.ProblemId
-import org.gradle.api.problems.*
+import org.gradle.api.problems.Problems
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.*
@@ -66,6 +64,9 @@ abstract class ConvertImagesTask @Inject constructor(
     @get:OutputDirectory
     abstract val target: DirectoryProperty
 
+    private val problemGroup = problems.groups.externalProcesses.tool.group("Magick Problems")
+    private val missingMagickError = problemGroup.problemId("Magick not found")
+
     @TaskAction
     protected fun convert(inputs: InputChanges) {
         source.get().asFileTree.visit { file ->
@@ -88,11 +89,9 @@ abstract class ConvertImagesTask @Inject constructor(
             false
         }
         if (!magickRuns) {
-            problems.reporter.report(MISSING_MAGICK_ERROR) { builder ->
-                builder
-                    .severity(Severity.ERROR)
-                    .details("ImageMagick couldn't be executed, files will be copied instead of converting them.")
-                    .solution("Please install ImageMagick on your machine and test if it works correctly.")
+            problems.reporter.throwing(RuntimeException("Magick not found"), missingMagickError) { spec ->
+                spec.details("ImageMagick couldn't be executed, files will be copied instead of converting them.")
+                spec.solution("Please install ImageMagick on your machine and test if it works correctly.")
             }
         }
 
@@ -124,10 +123,5 @@ abstract class ConvertImagesTask @Inject constructor(
                 params.quality.set(quality)
             }
         }
-    }
-
-    companion object {
-        val GROUP = ProblemGroup.create("de.infolektuell.typst.images", "Typst Image Conversion Problems")
-        val MISSING_MAGICK_ERROR = ProblemId.create("missing-magick", "ImageMagick Installation is Missing", GROUP)
     }
 }
