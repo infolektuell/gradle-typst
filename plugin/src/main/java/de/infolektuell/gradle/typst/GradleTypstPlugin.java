@@ -91,7 +91,7 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
             c -> c.getIncoming().artifactView(v -> {
                 v.componentFilter(f -> f instanceof ModuleComponentIdentifier && ((ModuleComponentIdentifier) f).getModule().equals("typst"));
                 v.getAttributes().attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, getObjects().named(LibraryElements.class, "executable"));
-            }).getFiles().getSingleFile()
+            }).getFiles().getAsFileTree().matching(m -> m.include("**/" + store.getExecutableName())).getSingleFile()
         );
         project.getTasks().withType(TypstCompileTask.class).configureEach(task -> {
             task.getExecutable().convention(extension.getExecutable().orElse(getLayout().file(typstTool)));
