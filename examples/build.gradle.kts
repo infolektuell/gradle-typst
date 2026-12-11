@@ -25,22 +25,16 @@ typst {
     creationTimestamp = timestamp.get()
 }
 
-val common by typst.sourceSets.registering {
+val common = typst.sourceSets.register("common") {
     inputs.put("gitHash", project.version.toString())
 }
 
-val main by typst.sourceSets.registering {
+val main = typst.sourceSets.register("main") {
     addSourceSet(common)
-    documents.add("document")
+    documents.register("document")
     format {
+        pdf.merge = listOf("document")
         png.enabled = true
         svg.enabled = true
     }
-    val copyTask by tasks.registering(Copy::class) {
-        from(format.pdf.output.getting("document"))
-        into("build/copy")
-    }
-    tasks.named("assemble") { dependsOn(copyTask) }
 }
-
-

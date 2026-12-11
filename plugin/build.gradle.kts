@@ -1,7 +1,6 @@
 import org.gradle.plugin.compatibility.compatibility
 
 plugins {
-    alias(libs.plugins.kotlin)
     signing
     alias(libs.plugins.plugin.publish)
 }
@@ -39,9 +38,15 @@ java {
     toolchain.languageVersion = JavaLanguageVersion.of(17)
 }
 
+tasks.withType(Javadoc::class).named("javadoc") {
+    javadocTool = javaToolchains.javadocToolFor { languageVersion = JavaLanguageVersion.of(25) }
+    // options.destinationDirectory = rootProject.layout.projectDirectory.dir("docs/public/reference").asFile
+    options.quiet()
+    (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:all,-missing", "-quiet")
+}
+
 dependencies {
     implementation(libs.xz)
-    implementation(libs.json)
     implementation(libs.pdfbox)
 
     // Use JUnit Jupiter for testing.

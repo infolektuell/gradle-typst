@@ -1,0 +1,24 @@
+package de.infolektuell.gradle.typst;
+
+import org.gradle.testkit.runner.GradleRunner;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class GradleTypstPluginFunctionalTest {
+
+    private Path getProjectDir() { return Path.of("..", "examples"); }
+
+    @Test
+    void canBuild() {
+        var runner = GradleRunner.create();
+        runner.withProjectDir(getProjectDir().toFile());
+        runner.forwardOutput();
+        runner.withPluginClasspath();
+        runner.withArguments("clean", "build", "--stacktrace");
+        var result = runner.build();
+        assertTrue(result.getOutput().contains("BUILD SUCCESSFUL"));
+    }
+}

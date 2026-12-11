@@ -13,3 +13,4 @@ plugins {
 rootProject.name = "gradle-typst"
 include("plugin")
 project(":plugin").name = "gradle-plugin-typst"
+enableFeaturePreview("STABLE_CONFIGURATION_CACHE")

@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 [unreleased]: https://github.com/infolektuell/gradle-typst/compare/v0.8.0...HEAD
 
+### Breaking
+
+- The Typst compilation task has been rewritten to reduce complexity. It compiles one document to a certain output format instead of multiple documents through parallel worker actions. The plugin registers tasks for each document configured in the plugin DSL to generate PDF, PNG, and SVG outputs. Parallelism and caching are better handled by Gradle.
+- The API for registering documents in a source set has changed from a ListProperty to a NamedDomainObjectContainer, so the syntax is `documents.register` now. The reason for this is that the plugin has to iteratively register a task for each document, and this doesn't work well with a list provider.
+- The output files map in the DSL extension was removed, because such circular dependencies make CC support fragile.
+
+### Changed
+
+- Typst is downloaded via dependencies as a build dependency. The download and extract tasks were removed. Treating Typst as an external dependency instead of a task product simplifies caching across projects and cleans up the task list.
+- Migrated the plugin code from Kotlin to Java for better maintainability. This should-mt affect plugin users.
+- Updated dependencies and made the plugin compatible with the latest Gradle version.
+
 ## [0.8.0] - 2025-11-12
 [0.8.0]: https://github.com/infolektuell/gradle-typst/compare/v0.7.1...v0.8.0
 
@@ -26,7 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The plugin's version convention might be updated when new Typst releases are available.
 - Conventions have been updated:
   - Uses Typst v0.14.0
-  - Includes webp and pdf in the supported image formats
+  - Includes webp and PDF in the supported image formats
 
 ## [0.7.1] - 2025-07-06
 [0.7.1]: https://github.com/infolektuell/gradle-typst/compare/v0.7.0...v0.7.1
