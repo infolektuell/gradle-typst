@@ -47,6 +47,7 @@ tasks.withType(Javadoc::class).named("javadoc") {
 
 dependencies {
     implementation(libs.xz)
+    implementation(libs.semver4j)
     implementation(libs.pdfbox)
 
     // Use JUnit Jupiter for testing.

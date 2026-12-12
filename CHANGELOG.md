@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The Typst output files are exposed as outgoing variants, so they can be published or shared with other projects.
+- Image formats supported by Typst that don't need to be converted are determined based on the given Typst version.
 
 ### Changed
 

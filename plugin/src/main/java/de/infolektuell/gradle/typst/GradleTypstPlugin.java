@@ -34,7 +34,7 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
         final var store = new TypstDataStore();
         final var extension = getObjects().newInstance(TypstExtension.class);
         project.getExtensions().add(TypstExtension.EXTENSION_NAME, extension);
-        extension.getVersion().convention("v0.14.0");
+        extension.getVersion().convention("v0.15.0");
         if (store.hasPackages()) extension.getLocalPackages().convention(getLayout().getProjectDirectory().dir(store.getPackageDir().toString()));
 
         project.getRepositories().exclusiveContent(content -> {
@@ -71,7 +71,7 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
                 s.images(images -> {
                     images.getSource().convention(s.getRoot().dir("images"));
                     images.getConverted().convention(getLayout().getBuildDirectory().dir("generated/typst/images/" + s.getName()));
-                    images.getPassthroughFormats().convention(store.getSupportedImageFormats());
+                    images.getPassthroughFormats().convention(extension.getVersion().map(store::getSupportedImageFormats));
                     images.getOutputFormat().convention("png");
                 });
             final var relativizedImages = s.getImages().getConverted().map(d -> {

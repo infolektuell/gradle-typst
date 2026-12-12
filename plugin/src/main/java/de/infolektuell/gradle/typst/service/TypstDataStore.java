@@ -1,9 +1,12 @@
 package de.infolektuell.gradle.typst.service;
 
+import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.semver4j.Semver;
 
 public class TypstDataStore {
     public enum OS {
@@ -93,5 +96,13 @@ public class TypstDataStore {
         return getCacheDir().resolve("typst/packages");
     }
     public boolean hasPackages() { return Files.exists(getPackageDir()); }
-    public Set<String> getSupportedImageFormats() { return Set.of("png", "jpg", "jpeg", "gif", "svg", "webp"); }
+    public Set<String> getSupportedImageFormats(String version) {
+        final var base = Set.of("png", "jpg", "jpeg", "gif", "svg");
+        final Set<String> formats = new HashSet<>(base);
+        final var semver = Semver.parse(version);
+        if (Objects.isNull(semver)) return formats;
+        final var typst14 = Semver.of(0, 14, 0).build();
+        if (semver.isGreaterThanOrEqualTo(typst14)) formats.add("webp");
+        return formats;
+    }
 }
