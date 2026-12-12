@@ -81,11 +81,8 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
             });
                 s.getInputs().put(s.getName() + "-converted-images", relativizedImages);
             s.format(format -> {
-                format.getPdf().getEnabled().convention(true);
-                format.getPng().getEnabled().convention(false);
                 format.getPng().getPpi().convention(144);
                 format.getPng().getFilenameTemplate().convention("{p}-of-{t}.png");
-                format.getSvg().getEnabled().convention(false);
                 format.getSvg().getFilenameTemplate().convention("{p}-of-{t}.svg");
             });
         });
@@ -117,6 +114,18 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
                 task.getOutputFormat().convention(s.getImages().getOutputFormat());
             });
             final var convertedImagesProvider = convertImagesTask.flatMap(ConvertImagesTask::getTarget);
+            final var compilePdfTask = project.getTasks().register(s.getTaskName("compile", "pdf"), task -> {
+                task.setGroup("Build");
+                task.setDescription(String.format("Compiles the documents in the %s source set to PDF", s.getName()));
+            });
+            final var compilePngTask = project.getTasks().register(s.getTaskName("compile", "png"), task -> {
+                task.setGroup("Build");
+                task.setDescription(String.format("Compiles the documents in the %s source set to PDF", s.getName()));
+            });
+            final var compileSvgTask = project.getTasks().register(s.getTaskName("compile", "svg"), task -> {
+                task.setGroup("Build");
+                task.setDescription(String.format("Compiles the documents in the %s source set to SVG", s.getName()));
+            });
             final var compileTask = project.getTasks().register(s.getTaskName("compile", ""), task -> {
                 task.setGroup("build");
                 task.setDescription("Compiles all typst documents in the " + s.getName() + " source set.");
@@ -179,11 +188,18 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
                     output.getFileNameTemplate().convention(format.getFilenameTemplate());
                     task.getTypstOutput().convention(output);
                 });
-                compileTask.configure(task -> {
-                    task.dependsOn(s.getFormat().getPdf().getEnabled().filter(e -> e).flatMap(e -> pdfTask));
-                    task.dependsOn(s.getFormat().getPng().getEnabled().filter(e -> e).flatMap(e -> pngTask));
-                    task.dependsOn(s.getFormat().getSvg().getEnabled().filter(e -> e).flatMap(e -> svgTask));
-                });
+                compilePdfTask.configure(
+                    task -> task.dependsOn(pdfTask)
+                );
+                compilePngTask.configure(
+                    task -> task.dependsOn(pngTask)
+                );
+                compileSvgTask.configure(
+                    task -> task.dependsOn(svgTask)
+                );
+                compileTask.configure(
+                    task -> task.dependsOn(pdfTask, pngTask, svgTask)
+                );
                 final var consumable = project.getConfigurations().consumable(s.getName() + document.getName() + "Document", c -> {
                     c.attributes(a -> {
                         a.attribute(DocumentName.DOCUMENT_NAME_ATTRIBUTE, getObjects().named(DocumentName.class, document.getName()));

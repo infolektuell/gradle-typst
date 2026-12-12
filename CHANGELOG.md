@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Typst compilation task has been rewritten to reduce complexity. It compiles one document to a certain output format instead of multiple documents through parallel worker actions. The plugin registers tasks for each document configured in the plugin DSL to generate PDF, PNG, and SVG outputs. Parallelism and caching are better handled by Gradle.
 - The API for registering documents in a source set has changed from a ListProperty to a NamedDomainObjectContainer, so the syntax is `documents.register` now. The reason for this is that the plugin has to iteratively register a task for each document, and this doesn't work well with a list provider.
 - The output files map in the DSL extension was removed, because such circular dependencies make CC support fragile.
+- Enabling or disabling output formats via dSL extension has been removed. More finalizer tasks are registered that users compile to specific output formats
 
 ### Added
 

@@ -6,9 +6,7 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Nested;
 
 public abstract class OutputFormatHandler {
-    public sealed interface OutputFormat permits PDF, PNG, SVG {
-        Property<Boolean> getEnabled();
-    }
+    public sealed interface OutputFormat permits PDF, PNG, SVG {}
 
     public non-sealed interface PDF extends OutputFormat {
         Property<String> getStandard();
