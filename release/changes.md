@@ -1,4 +1,3 @@
-- Adds more flexible configuration for image conversion
-- Uses typst v0.14.0 per convention instead of the latest release to improve build reproducibility and stability
-- Updates plugin conventions for Typst v0.14.0 and its new features
-- Handles errors from executing command line tools more gracefully via Gradle's problem reporting API
+- Typst outputs are exposed as outgoing variants for sharing and publishing.
+- Some major API changes (see release notes before upgrading)
+- Improvements for stability and compatibility
