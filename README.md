@@ -9,15 +9,13 @@ This Gradle plugin offers a way to maintain such projects:
 
 ## Features
 
-- [x] Compile multiple documents in parallel for faster builds
 - [x] Generate all output formats supported by Typst (PDF, PNG, and SVG)
-- [x] Incremental build: Edit files and rebuild only affected documents
 - [x] Typst can either be automatically downloaded from GitHub releases or use a local installation
 - [x] Define multiple source sets in one project to produce variants of your content, e.g., versions for printing and web publishing
 - [x] Track changes in locally installed Typst packages
 - [x] Convert unsupported image formats to format supported by Typst (ImageMagick required)
 - [x] Merge generated PDF files into one file using [PDFBox]
-- [x] Works well with Gradle's [Configuration Cache] and [Build cache]
+- [x] Compatible with Gradle's [Configuration Cache] and [Build cache]
 - [x] Runs on JVM 17 and above
 
 ## Requirements
@@ -39,7 +37,7 @@ plugins {
     id("de.infolektuell.typst") version "x.y.z" // Apply the Typst plugin
 }
 
-typst.version = "v0.14.0" // The release tag for the Typst version to be used, defaults to latest stable release on GitHub
+typst.version = "v0.15.0" // The release tag for the Typst version to be used,
 ```
 
 ### Adding sources
@@ -66,9 +64,9 @@ So let's add a source set to _build.gradle.kts_:
 ```gradle.kts
 typst.sourceSets {
     // Sources in src/main
-    val main by registering {
+    val main = register("main") {
         // The files to compile (without .typ extension) in src/main/typst
-        documents = listOf("document") // src/main/typst/document.typst
+        documents.register("document") // src/main/typst/document.typst
     }
 ```
 
@@ -80,21 +78,32 @@ This example configures a multi-source-set project:
 
 ```gradle.kts
 typst.sourceSets {
-    val shared by registering // Sources in src/shared
+    val shared = register("shared") // Sources in src/shared
 
     // Sources in src/web
-    val web by registering {
+    val web = register("web") {
         addSourceSet(shared) // Depends on shared files
         // The files to compile (without .typ extension)
-        documents = listOf("frontmatter", "main", "appendix", "backmatter")
+        documents {
+            register("frontmatter")
+            register("main")
+            register("appendix")
+            register("backmatter")
+        }
         // Values set in this map are passed to Typst as --input options
         inputs.put("version", version.toString())
     }
 
     // Sources for documents intended for printing in src/printing folder
-    val printing by registering {
+    val printing = register("printing") {
         addSourceSet(shared) // Depends on shared files
-        documents = listOf("frontmatter", "main", "poster", "appendix", "backmatter")
+        documents {
+            register("frontmatter")
+            register("main")
+            register("poster")
+            register("appendix")
+            register("backmatter")
+        }
     }
 }
 ```
@@ -107,8 +116,7 @@ The desired output options can be configured per source set, e.g., PDF for print
 
 ```gradle.kts
 typst.sourceSets {
-    val web by registering {
-        documents = listOf("frontmatter", "main", "appendix", "backmatter")
+    val web = register("web") {
         format {
             // The PNG format is right
             png {
@@ -121,8 +129,7 @@ typst.sourceSets {
         }
     }
 
-    val printing by registering {
-        documents = listOf("frontmatter", "main", "poster", "appendix", "backmatter")
+    val printing = register("printing") {
         format {
             // Setting this creates a merged PDF file from the documents list
             pdf.merged = "thesis-$version"
@@ -144,12 +151,12 @@ The conversion process is configurable per source set:
 
 - Source images folder: `src/<sourceSetName>/images`
 - Output folder: `build/generated/typst/images/<sourceSetName>`
-- Supported source image formats: gif, jpg, jpeg, png, svg, webp
+- Supported source image formats: GIF, JPG, JPEG, PNG, SVG, WebP
 - Image output format: png
 
 ```gradle.kts
 typst.sourceSets {
-  val shared by registering {
+  val shared = register("shared") {
     // Overriding the conventions
     images {
       source = layout.projectDirectory.dir("src/shared/photos")

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Typst is downloaded via dependencies as a build dependency. The download and extract tasks were removed. Treating Typst as an external dependency instead of a task product simplifies caching across projects and cleans up the task list.
+- The default Typst version is hardcoded in the plugin instead of defaulting to the latest release on GitHub, so the build stays reproducible.
+
+## Maintenance
+
 - Migrated the plugin code from Kotlin to Java for better maintainability. This should-mt affect plugin users.
 - Updated dependencies and made the plugin compatible with the latest Gradle version.
 

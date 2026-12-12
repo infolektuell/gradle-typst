@@ -21,7 +21,7 @@ val timestamp = providers.of(GitCommitDateValueSource::class) {
 }
 
 typst {
-    version = "v0.14.0"
+    version = "v0.15.1"
     creationTimestamp = timestamp.get()
 }
 
