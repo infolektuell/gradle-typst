@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The API for registering documents in a source set has changed from a ListProperty to a NamedDomainObjectContainer, so the syntax is `documents.register` now. The reason for this is that the plugin has to iteratively register a task for each document, and this doesn't work well with a list provider.
 - The output files map in the DSL extension was removed, because such circular dependencies make CC support fragile.
 
+### Added
+
+- The Typst output files are exposed as outgoing variants, so they can be published or shared with other projects.
+
 ### Changed
 
 - Typst is downloaded via dependencies as a build dependency. The download and extract tasks were removed. Treating Typst as an external dependency instead of a task product simplifies caching across projects and cleans up the task list.

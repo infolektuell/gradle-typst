@@ -1,5 +1,7 @@
 package de.infolektuell.gradle.typst;
 
+import de.infolektuell.gradle.typst.attributes.DocumentFormat;
+import de.infolektuell.gradle.typst.attributes.DocumentName;
 import de.infolektuell.gradle.typst.extensions.TypstExtension;
 import de.infolektuell.gradle.typst.service.TypstDataStore;
 import de.infolektuell.gradle.typst.tasks.ConvertImagesTask;
@@ -14,7 +16,9 @@ import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.repositories.IvyArtifactRepository.MetadataSources;
+import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
 import org.gradle.api.attributes.LibraryElements;
+import org.gradle.api.component.SoftwareComponentFactory;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.model.ObjectFactory;
@@ -56,6 +60,8 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
         });
         final var buildScope = project.getConfigurations().dependencyScope("build");
         project.getDependencies().addProvider("build", extension.getVersion().map(store::getDependencyNotation));
+        final var component = getComponentFactory().adhoc("typst");
+        project.getComponents().add(component);
 
         extension.getSourceSets().configureEach(s -> {
             s.getRoot().convention(getLayout().getProjectDirectory().dir("src/" + s.getName()));
@@ -178,14 +184,48 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
                     task.dependsOn(s.getFormat().getPng().getEnabled().filter(e -> e).flatMap(e -> pngTask));
                     task.dependsOn(s.getFormat().getSvg().getEnabled().filter(e -> e).flatMap(e -> svgTask));
                 });
+                final var consumable = project.getConfigurations().consumable(s.getName() + document.getName() + "Document", c -> {
+                    c.attributes(a -> {
+                        a.attribute(DocumentName.DOCUMENT_NAME_ATTRIBUTE, getObjects().named(DocumentName.class, document.getName()));
+                        a.attribute(DocumentFormat.DOCUMENT_FORMAT_ATTRIBUTE, getObjects().named(DocumentFormat.class, DocumentFormat.PDF));
+                        a.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "pdf");
+                    });
+                    c.outgoing(o -> {
+                        o.artifact(pdfTask, a -> a.setType("pdf"));
+                        o.getVariants().register("png", v -> {
+                            v.attributes(a -> {
+                                a.attribute(DocumentFormat.DOCUMENT_FORMAT_ATTRIBUTE, getObjects().named(DocumentFormat.class, DocumentFormat.PNG));
+                                a.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.DIRECTORY_TYPE);
+                            });
+                            v.artifact(pngTask, a -> a.setType(ArtifactTypeDefinition.DIRECTORY_TYPE));
+                        });
+                        o.getVariants().register("svg", v -> {
+                            v.attributes(a -> {
+                                a.attribute(DocumentFormat.DOCUMENT_FORMAT_ATTRIBUTE, getObjects().named(DocumentFormat.class, DocumentFormat.SVG));
+                                a.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, ArtifactTypeDefinition.DIRECTORY_TYPE);
+                            });
+                            v.artifact(svgTask, a -> a.setType(ArtifactTypeDefinition.DIRECTORY_TYPE));
+                        });
+                    });
+                });
+                component.addVariantsFromConfiguration(consumable, v -> v.mapToMavenScope("runtime"));
             });
             final var documents = pdfTasks.zip(s.getFormat().getPdf().getMerge(),
                 (tasks, names) -> names.stream().map(tasks::get).toList()
             );
-            project.getTasks().register(s.getTaskName("merge", "pdf"), MergePDFTask.class, task -> {
+            final var mergeTask = project.getTasks().register(s.getTaskName("merge", "pdf"), MergePDFTask.class, task -> {
                 task.getDocuments().convention(documents);
                 task.getMerged().convention(s.getDestinationDir().zip(s.getFormat().getPdf().getMerged().orElse(s.getName()), (dir, name) -> dir.dir("merged").file(name + ".pdf")));
             });
+            final var mergedConsumable = project.getConfigurations().consumable(s.getName() + "Document", c -> {
+                c.attributes(a -> {
+                    a.attribute(DocumentName.DOCUMENT_NAME_ATTRIBUTE, getObjects().named(DocumentName.class, s.getName()));
+                    a.attribute(DocumentFormat.DOCUMENT_FORMAT_ATTRIBUTE, getObjects().named(DocumentFormat.class, DocumentFormat.PDF));
+                    a.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "pdf");
+                });
+                c.getOutgoing().artifact(mergeTask, a -> a.setType("pdf"));
+            });
+            component.addVariantsFromConfiguration(mergedConsumable, v -> v.mapToMavenScope("runtime"));
             project.getPluginManager().withPlugin("base",
                 p -> project.getTasks().named(BasePlugin.ASSEMBLE_TASK_NAME, it -> it.dependsOn(compileTask))
             );
@@ -197,4 +237,7 @@ public abstract class GradleTypstPlugin implements Plugin<Project> {
 
     @Inject
     protected abstract ObjectFactory getObjects();
+
+    @Inject
+    protected abstract SoftwareComponentFactory getComponentFactory();
 }
