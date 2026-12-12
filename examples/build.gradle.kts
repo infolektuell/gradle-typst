@@ -34,7 +34,5 @@ val main = typst.sourceSets.register("main") {
     documents.register("document")
     format {
         pdf.merge = listOf("document")
-        png.enabled = true
-        svg.enabled = true
     }
 }
