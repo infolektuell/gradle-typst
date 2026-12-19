@@ -29,7 +29,17 @@ The plugin expects these locally installed tools:
 
 ### Plugin setup
 
-After creating a new Gradle project with `gradle init`, the plugin needs to be configured in _build.gradle.kts_:
+Create a new Gradle project:
+
+Note: Explicitly naming the root project instead of relying on the root directory is a [Gradle best practice][name_your_root_project], that's why both have to be passed to the CLI command.
+
+[name_your_root_project]: https://docs.gradle.org/current/userguide/best_practices_general.html#name_your_root_project
+
+```sh
+gradle init --no-comments --dsl kotlin --incubating --type basic --project-name my-project --into my-project
+```
+
+Configure the plugin in _build.gradle.kts_:
 
 ```gradle.kts
 plugins {
