@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 [unreleased]: https://github.com/infolektuell/gradle-typst/compare/v1.0.0...HEAD
 
+### Fixed
+
+- Typst warnings and failures are reported using Gradle's problem reporting API, warnings are not swallowed anymore.
+
 ## [1.0.0] - 2026-12-12
 [1.0.0]: https://github.com/infolektuell/gradle-typst/compare/v0.8.0...v1.0.0
 
