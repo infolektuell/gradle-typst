@@ -1,3 +1,1 @@
-- Typst outputs are exposed as outgoing variants for sharing and publishing.
-- Some major API changes (see release notes before upgrading)
-- Improvements for stability and compatibility
+- Improved problem reporting
