@@ -9,12 +9,12 @@ import org.gradle.api.file.FileType;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.Problems;
-import org.gradle.api.problems.ThirdLevelProblemGroup;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.*;
 import org.gradle.process.ExecOperations;
 import org.gradle.work.ChangeType;
+import org.gradle.work.FileChange;
 import org.gradle.work.Incremental;
 import org.gradle.work.InputChanges;
 import org.gradle.workers.WorkAction;
@@ -80,25 +80,30 @@ public abstract class ConvertImagesTask extends DefaultTask implements Task {
             }
         });
 
-
         final boolean magickRuns = checkMagick();
+        boolean needsMagick = false;
         final var supportedFormats = getPassthroughFormats().get();
         final var queue = getExecutor().noIsolation();
-        inputs.getFileChanges(getSource()).forEach(change -> {
-            if (change.getFileType().equals(FileType.DIRECTORY)) return;
-            final String fileExtension = change.getNormalizedPath().substring(change.getNormalizedPath().lastIndexOf('.') + 1);
-            final String fileName = change.getNormalizedPath().substring(0, change.getNormalizedPath().lastIndexOf('.') + 1) + getOutputFormat().get();
-                final var targetFile = getTarget().file(fileName);
+        for (FileChange change : inputs.getFileChanges(getSource())) {
+            if (change.getFileType().equals(FileType.DIRECTORY))
+                continue;
+            final String fileExtension = change.getNormalizedPath()
+                .substring(change.getNormalizedPath().lastIndexOf('.') + 1);
+            final String fileName =
+                change.getNormalizedPath().substring(0, change.getNormalizedPath().lastIndexOf('.') + 1)
+                    + getOutputFormat().get();
+            final var targetFile = getTarget().file(fileName);
             if (change.getChangeType().equals(ChangeType.REMOVED)) {
                 getFileSystemOperations().delete(spec -> spec.delete(targetFile));
-                return;
+                continue;
             }
-            if (!magickRuns || supportedFormats.contains(fileExtension)) {
+            needsMagick = needsMagick || !supportedFormats.contains(fileExtension);
+            if (!magickRuns || !needsMagick) {
                 getFileSystemOperations().copy(spec -> {
                     spec.from(change.getFile());
                     spec.into(targetFile.get().getAsFile().getParent());
                 });
-                return;
+                continue;
             }
             queue.submit(MagickAction.class, params -> {
                 params.getSource().set(change.getFile());
@@ -106,7 +111,13 @@ public abstract class ConvertImagesTask extends DefaultTask implements Task {
                 params.getFormat().set(getOutputFormat());
                 params.getQuality().set(getQuality());
             });
-        });
+        }
+        if (needsMagick && !magickRuns) {
+            getProblems().getReporter().report(missingMagickError, spec -> {
+                spec.details("ImageMagick couldn't be executed, files will be copied instead of converted.");
+                spec.solution("Please install ImageMagick on your machine and test if it works correctly.");
+            });
+        }
     }
 
     @Inject
@@ -121,8 +132,8 @@ public abstract class ConvertImagesTask extends DefaultTask implements Task {
     @Inject
     protected abstract WorkerExecutor getExecutor();
 
-    private final ThirdLevelProblemGroup problemGroup = getProblems().getGroups().getExternalProcesses().getTool().group("Magick Problems");
-    private final ProblemId missingMagickError = problemGroup.problemId("Magick not found");
+    private final ProblemId missingMagickError = getProblems().getGroups().getTransformation().getResourceTransformation().group("images").problemId("Magick not found");
+
     private boolean checkMagick() {
         try {
             final var s = new ByteArrayOutputStream();
@@ -133,10 +144,6 @@ public abstract class ConvertImagesTask extends DefaultTask implements Task {
             });
             return true;
         } catch (Exception ignored) {
-            getProblems().getReporter().report(missingMagickError, spec -> {
-                spec.details("ImageMagick couldn't be executed, files will be copied instead of converted.");
-                spec.solution("Please install ImageMagick on your machine and test if it works correctly.");
-            });
             return false;
         }
     }
