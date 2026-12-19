@@ -9,6 +9,8 @@ import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.problems.ProblemId;
+import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.SetProperty;
@@ -26,6 +28,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.process.ExecOperations;
 
+@SuppressWarnings("UnstableApiUsage")
 @CacheableTask
 public abstract class TypstCompileTask extends DefaultTask {
     public sealed interface TypstOutput permits TypstFileOutput, TypstDirectoryOutput {}
@@ -105,6 +108,7 @@ public abstract class TypstCompileTask extends DefaultTask {
         }
 
         final var out = new ByteArrayOutputStream();
+        final var err = new ByteArrayOutputStream();
         final var typstResult = getExecOperations().exec(spec -> {
             spec.executable(getExecutable().get());
             spec.args("compile");
@@ -129,6 +133,7 @@ public abstract class TypstCompileTask extends DefaultTask {
             if (getPdfStandard().isPresent()) {
                 spec.args("--pdf-standard", getPdfStandard().get());
             }
+            spec.args("--diagnostic-format", "short");
             spec.args(getTypstSource().get());
             if (output instanceof TypstFileOutput) {
                 spec.args(((TypstFileOutput) output).getOutputFile().get());
@@ -137,11 +142,19 @@ public abstract class TypstCompileTask extends DefaultTask {
             }
 
             spec.setStandardOutput(out);
-            spec.setErrorOutput(out);
+            spec.setErrorOutput(err);
             spec.setIgnoreExitValue(true);
         });
+        final String errorMessage = err.toString().trim();
+        if (!errorMessage.isEmpty()) {
+            getProblems().getReporter().report(typstWarning,
+                spec -> spec.details(errorMessage)
+            );
+        }
         if (typstResult.getExitValue() != 0) {
-            throw new RuntimeException(out.toString().trim());
+            throw getProblems().getReporter().throwing(new RuntimeException(errorMessage), typstFailure,
+                spec -> spec.details(errorMessage)
+            );
         }
     }
 
@@ -150,4 +163,10 @@ public abstract class TypstCompileTask extends DefaultTask {
 
     @Inject
     protected abstract ExecOperations getExecOperations();
+
+    @Inject
+    protected abstract Problems getProblems();
+
+    private final ProblemId typstWarning = getProblems().getGroups().getCompilation().group("Typst").problemId("Compiler Warnings");
+    private final ProblemId typstFailure = getProblems().getGroups().getCompilation().group("Typst").problemId("Compiler Failure");
 }
